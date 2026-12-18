@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEGACIG SRL · Radar de licitaciones</title>
+<meta name="claude:search" content="Aplicación para seguir licitaciones de mantenimiento de grupos electrógenos en hospitales. Tiene un panel con aperturas próximas, una lista de hospitales objetivo, un tablero de licitaciones por etapa, una calculadora de presupuesto y un checklist de inscripciones. Fondo blanco con gris y naranja, con pestañas grandes. Arma presupuestos imprimibles en PDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141517);--ink:light-dark(#1b1d20,#f1f1f2);--mute:light-dark(#5f6368,#a3a7ad);--line:light-dark(#dcdddf,#36393e);--card:light-dark(#f1f1f2,#212327);--acc:light-dark(#f57c00,#ff9a3c);--blue:light-dark(#3a3f45,#9aa0a6);--navy:#26292d;--ok:light-dark(#0a7a3d,#3ccf7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.hot{background:var(--acc);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#3a3f45;color:#fff;border-bottom:6px solid #f57c00}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-top:26px;padding-bottom:18px}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{margin:4px 0 0;opacity:.9}
+#estado{font-size:13px;background:rgba(0,0,0,.18);padding:6px 10px;border-radius:99px}
+nav{background:#26292d;position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:14px 14px;font-weight:600;border-bottom:4px solid transparent}
+nav a.on{border-color:var(--acc)}
+</style>
+<header><div class="wrap">
+  <div><p style="margin:0 0 4px;font-weight:600;color:#ffb366">LEGACIG SRL</p><h1>Radar de licitaciones</h1><p>Mantenimiento de grupos electrógenos · hospitales a menos de 2 h de Villa Elisa</p></div>
+  <span id="estado">Conectando…</span>
+</div></header>
+<nav><div class="wrap">
+  <a href="#panel">Panel</a><a href="#licitaciones">Licitaciones</a><a href="#hospitales">Hospitales</a><a href="#presupuesto">Presupuesto</a><a href="#buscar">Dónde buscar</a><a href="#inscripciones">Inscripciones</a>
+</div></nav>
+
+<style>
+main{padding:26px 0 60px}
+section.v{display:none}section.v.on{display:block}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
+.head h2{font-size:clamp(30px,4.5vw,42px)}
+.sub{color:var(--mute);margin:4px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:2px;background:var(--blue);border:2px solid var(--blue);margin-bottom:28px}
+.kpi{background:var(--bg);padding:18px}
+.kpi .big{font-size:56px;color:var(--acc)}
+.kpi span{display:block;color:var(--mute);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+h3{font-size:26px;margin-bottom:10px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .d{flex:none;width:62px;text-align:center;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:24px;line-height:1}
+.row .d small{display:block;font-size:13px;color:var(--mute);font-family:"Instrument Sans";font-weight:600}
+.row b{display:block}.row em{font-style:normal;color:var(--mute);font-size:14px}
+.urg .d{color:var(--acc)}
+.empty{color:var(--mute);padding:14px 0}
+</style>
+<main><div class="wrap">
+
+<section class="v" id="v-panel">
+  <div class="head"><div><h2>Qué hay que mirar hoy</h2><p class="sub" id="hoy"></p></div><button class="hot" data-go="licitaciones" data-nueva>+ Nueva licitación</button></div>
+  <div class="kpis">
+    <div class="kpi"><div class="big" id="k-act">–</div><span>licitaciones en curso</span></div>
+    <div class="kpi"><div class="big" id="k-ap">–</div><span>aperturas en los próximos 15 días</span></div>
+    <div class="kpi"><div class="big" id="k-ven">–</div><span>contratos que vencen en 4 meses</span></div>
+    <div class="kpi"><div class="big" id="k-ins">–</div><span>de las inscripciones listas</span></div>
+  </div>
+  <div class="cols">
+    <div><h3>Próximas fechas</h3><div id="p-fechas"></div></div>
+    <div><h3>Contratos por vencer</h3><div id="p-venc"></div><p class="sub">Cuando vence un contrato, el hospital vuelve a licitar: hay que estar inscripto y con el presupuesto listo antes.</p></div>
+  </div>
+</section>
+
+<style>
+.stages{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
+.stage{background:var(--card);border-radius:10px;padding:12px}
+.stage h4{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between}
+.stage h4 span{color:var(--mute)}
+.lic{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;width:100%;text-align:start;color:var(--ink);font-weight:400;min-height:0;display:block}
+.lic:hover{border-color:var(--acc)}
+.lic b{display:block;font-size:15px;line-height:1.3}
+.lic small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.lic .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--card);margin-top:6px}
+.lic .tag.r{background:var(--acc);color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.filters>*{flex:1 1 200px}
+</style>
+<section class="v" id="v-licitaciones">
+  <div class="head"><div><h2>Licitaciones</h2><p class="sub">Cada tarjeta avanza de izquierda a derecha. Tocala para editarla o cambiarla de etapa.</p></div><button class="hot" id="nueva-lic">+ Nueva licitación</button></div>
+  <div class="filters"><input id="f-lic" placeholder="Buscar por hospital, número u objeto" aria-label="Buscar licitación"><select id="f-dep" aria-label="Filtrar por jurisdicción"><option value="">Todas las jurisdicciones</option></select></div>
+  <div class="stages" id="tablero"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--blue)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--card);white-space:nowrap}
+.pill.r{background:var(--acc);color:#fff}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section class="v" id="v-hospitales">
+  <div class="head"><div><h2>Hospitales objetivo</h2><p class="sub">Lista inicial para verificar y completar. Anotá contacto de compras y cuándo vence el contrato actual de cada uno.</p></div><button class="hot" id="nuevo-hosp">+ Agregar hospital</button></div>
+  <div class="filters"><input id="f-hosp" placeholder="Buscar hospital o zona" aria-label="Buscar hospital"><select id="f-hdep" aria-label="Filtrar por jurisdicción"><option value="">Todas las jurisdicciones</option></select></div>
+  <table class="stack"><thead><tr><th>Hospital</th><th>Zona</th><th>Depende de</th><th>Dónde publica</th><th>Vence contrato</th></tr></thead><tbody id="t-hosp"></tbody></table>
+</section>
+
+<style>
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;align-items:start}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.fields label{font-size:14px;font-weight:600}
+.fields label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:8px}
+.res{background:#3a3f45;color:#fff;border-radius:12px;padding:22px;position:sticky;top:70px}
+.res .big{font-size:clamp(40px,7vw,60px);color:var(--acc)}
+.res dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:16px 0}
+.res dt{color:#bbb}.res dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.res dd.t{font-weight:600;color:#fff;border-top:1px solid #444;padding-top:6px}
+.res dt.t{border-top:1px solid #444;padding-top:6px;color:#fff}
+.bar{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:6px 0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#bbb}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<section class="v" id="v-presupuesto">
+  <div class="head"><div><h2>Calculadora de presupuesto</h2><p class="sub">Cargá los datos del pliego y tus costos. Los números que aparecen son de ejemplo: reemplazalos por los tuyos.</p></div></div>
+  <div class="calc">
+    <form id="calc" onsubmit="return false">
+      <fieldset><legend>El pliego</legend><div class="fields">
+        <label>Hospital / licitación<input id="c-nombre" placeholder="Ej: HIGA San Martín LP 12/27"></label>
+        <label>Cantidad de grupos<input id="c-grupos" type="number" min="1" value="2"></label>
+        <label>Potencia (kVA)<small>solo para referencia</small><input id="c-kva" value="400 / 250"></label>
+        <label>Duración del contrato<small>meses</small><input id="c-meses" type="number" min="1" value="12"></label>
+        <label>Visitas por mes<small>a todo el hospital</small><input id="c-visitas" type="number" min="0" step="0.5" value="1"></label>
+        <label>Services completos por año<small>por grupo (filtros y aceite)</small><input id="c-serv" type="number" min="0" value="2"></label>
+        <label>Validez de la oferta<small>días</small><input id="c-validez" type="number" min="1" value="15"></label>
+        <label>Forma de pago<input id="c-pago" value="Mensual, a 30 días de presentada la factura"></label>
+      </div>
+      <label style="display:block;margin-top:12px;font-size:14px;font-weight:600">Aclaraciones para el cliente<small style="display:block;font-weight:400;color:var(--mute);font-size:13px">Salen impresas en el presupuesto</small><textarea id="c-obs" rows="2" placeholder="Ej: el combustible se factura aparte según consumo."></textarea></label>
+      </fieldset>
+      <fieldset><legend>Tus costos ($)</legend><div class="fields">
+        <label>Horas por visita<small>por grupo</small><input id="c-horas" type="number" min="0" step="0.5" value="3"></label>
+        <label>Costo hora técnico<input id="c-hora" type="number" min="0" value="25000"></label>
+        <label>Km ida y vuelta<input id="c-km" type="number" min="0" value="60"></label>
+        <label>Costo por km<small>nafta, peajes, desgaste</small><input id="c-pkm" type="number" min="0" value="400"></label>
+        <label>Kit de service<small>filtros + aceite, por grupo</small><input id="c-kit" type="number" min="0" value="180000"></label>
+        <label>Guardia 24 h<small>por mes, si el pliego la pide</small><input id="c-guardia" type="number" min="0" value="150000"></label>
+        <label>Combustible a tu cargo<small>por mes; muchos pliegos lo reintegran aparte</small><input id="c-comb" type="number" min="0" value="0"></label>
+        <label>Otros fijos por mes<small>seguros, ART, administración</small><input id="c-otros" type="number" min="0" value="50000"></label>
+        <label>Imprevistos<small>% sobre costos</small><input id="c-imp" type="number" min="0" value="10"></label>
+        <label>Margen deseado<small>% del precio final</small><input id="c-margen" type="number" min="0" max="90" value="30"></label>
+      </div></fieldset>
+    </form>
+    <div class="res" aria-live="polite">
+      <div>Precio mensual a cotizar (sin IVA)</div>
+      <div class="big" id="r-mes">–</div>
+      <div class="bar" id="r-bar"></div><div class="legend" id="r-leg"></div>
+      <dl id="r-dl"></dl>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="hot" id="armar">Guardar y armar presupuesto</button><button class="alt" style="color:#fff;border-color:#555" id="copiar">Copiar resumen</button><button class="alt" style="color:#fff;border-color:#555" id="reset">Valores de ejemplo</button></div>
+      <p id="copiado" style="font-size:13px;color:#bbb;margin:10px 0 0"></p>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:36px">
+    <div><h3>Presupuestos guardados</h3><div id="p-list"></div></div>
+    <div>
+      <h3>Datos de tu empresa</h3>
+      <p class="sub" style="margin-bottom:12px">Salen arriba de cada presupuesto. Se cargan una sola vez.</p>
+      <div class="fields" id="empresa">
+        <label>Nombre de la empresa<input id="e-nombre" placeholder="LEGACIG SRL"></label>
+        <label>CUIT<input id="e-cuit" placeholder="30-00000000-0"></label>
+        <label>Dirección<input id="e-dir" placeholder="Calle 000, Villa Elisa"></label>
+        <label>Teléfono / WhatsApp<input id="e-tel"></label>
+        <label>Mail<input id="e-mail" type="email"></label>
+        <label>Logo<small>opcional, una imagen</small><input id="e-logo" type="file" accept="image/*"></label>
+      </div>
+      <div id="e-logo-box" style="margin-top:10px;display:none;align-items:center;gap:12px"><img id="e-logo-img" alt="Logo" style="max-height:60px;max-width:180px"><button type="button" class="alt" id="e-logo-del">Quitar logo</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.src{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.src article{border:2px solid var(--blue);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.src article h4{margin:0;font-size:18px}
+.src article p{margin:0;font-size:15px;color:var(--mute)}
+.src article a.go{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.kw{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 26px}
+.kw button{background:var(--card);color:var(--ink);font-weight:600}
+.rut{counter-reset:r;list-style:none;padding:0;margin:0 0 28px;display:grid;gap:2px;background:var(--blue);border:2px solid var(--blue)}
+.rut li{background:var(--bg);padding:12px 14px 12px 56px;position:relative}
+.rut li::before{counter-increment:r;content:counter(r);position:absolute;left:14px;top:8px;font:800 28px "Sofia Sans Condensed",sans-serif;color:var(--acc)}
+</style>
+<section class="v" id="v-buscar">
+  <div class="head"><div><h2>Dónde buscar licitaciones</h2><p class="sub">No hay un portal único: cada hospital publica según de quién depende. Las licitaciones salen cualquier día, no solo a principio de mes.</p></div></div>
+  <h3>Rutina de los lunes y jueves</h3>
+  <ol class="rut">
+    <li>Abrir cada portal de abajo y buscar con las palabras clave.</li>
+    <li>Si aparece algo nuevo, cargarlo en <a href="#licitaciones">Licitaciones</a> con la fecha de apertura y de visita técnica.</li>
+    <li>Descargar el pliego y pedir la visita técnica: muchos pliegos la exigen antes de cotizar.</li>
+    <li>Armar el número en <a href="#presupuesto">Presupuesto</a> y presentar antes de la apertura.</li>
+  </ol>
+  <h3>Palabras clave</h3>
+  <p class="sub">Tocá una para copiarla y pegarla en el buscador del portal.</p>
+  <div class="kw" id="kw"></div>
+  <div class="src" id="src"></div>
+</section>
+
+<style>
+.prog{height:16px;background:var(--card);border-radius:99px;overflow:hidden;margin:6px 0 24px}
+.prog div{height:100%;background:var(--acc);transition:width .3s}
+.grp{margin-bottom:26px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:24px;height:24px;min-height:0;flex:none;margin:2px 0 0;accent-color:var(--acc)}
+.chk.done span{text-decoration:line-through;color:var(--mute)}
+.chk small{display:block;color:var(--mute);font-size:13px}
+</style>
+<section class="v" id="v-inscripciones">
+  <div class="head"><div><h2>Inscripciones y papeles</h2><p class="sub">Sin estas inscripciones no se puede ganar. Hacelas antes de la primera licitación.</p></div></div>
+  <div class="prog"><div id="prog" style="width:0"></div></div>
+  <div id="checks"></div>
+  <div class="grp" style="border:2px solid var(--ink);border-radius:10px;padding:16px">
+    <h3>Pasar los datos a otro celular o compu</h3>
+    <p class="sub" style="margin-bottom:12px">Todo se guarda en este dispositivo. Para pasarlo a otro, descargá el respaldo, mandalo por WhatsApp o mail y en el otro dispositivo tocá “Cargar respaldo”. Cargar un respaldo reemplaza lo que había.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="hot" id="exp">Descargar respaldo</button><label class="alt" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:8px;font-weight:600;cursor:pointer">Cargar respaldo<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></div>
+    <p id="resp-msg" class="sub"></p>
+  </div>
+</section>
+
+</div></main>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,96vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h3{margin:0}
+dialog .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+dialog label{font-size:14px;font-weight:600}
+dialog .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:6px}
+dialog .acts div{display:flex;gap:10px}
+.del{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+</style>
+<style>
+#doc{position:fixed;inset:0;z-index:50;background:#55585d;overflow:auto;padding:0 12px 40px}
+#doc[hidden]{display:none}
+#doc .tb{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:12px 0;background:#55585d;z-index:1}
+#doc .tb button{background:#fff;color:#111}#doc .tb button.hot{background:#f57c00;color:#fff}
+#doc .tb p{width:100%;text-align:center;color:#eee;font-size:13px;margin:0}
+#sheet{background:#fff;color:#111;width:min(210mm,100%);min-height:280mm;margin:0 auto;padding:clamp(18px,5vw,48px);font:14px/1.45 "Instrument Sans",Arial,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#sheet .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;padding-bottom:18px;border-bottom:4px solid #f57c00}
+#sheet .top img{max-height:64px;max-width:200px;display:block;margin-bottom:8px}
+#sheet .emp b{font:800 28px/1.05 "Sofia Sans Condensed",Arial,sans-serif;display:block;color:#3a3f45}
+#sheet .emp span,#sheet .nro span{display:block;color:#555}
+#sheet .nro{text-align:end}
+#sheet .nro b{font:800 30px/1 "Sofia Sans Condensed",Arial,sans-serif;color:#f57c00;display:block;margin-bottom:6px}
+#sheet .cli{margin:22px 0;padding:12px 14px;background:#f1f1f2;border-radius:6px}
+#sheet .cli small{display:block;color:#666;font-size:12px}
+#sheet table{width:100%;border-collapse:collapse;font-size:14px}
+#sheet th{background:#3a3f45;color:#fff;text-align:start;padding:9px 10px;font-size:12px;border:0}
+#sheet td{padding:12px 10px;border-bottom:1px solid #ddd;vertical-align:top}
+#sheet .n{text-align:end;white-space:nowrap}
+#sheet .tot{margin:18px 0 0 auto;width:min(320px,100%)}
+#sheet .tot div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}
+#sheet .tot div.g{border:0;border-top:3px solid #3a3f45;margin-top:4px;padding-top:10px;font:800 22px "Sofia Sans Condensed",Arial,sans-serif;color:#3a3f45}
+#sheet .cond{margin-top:28px;font-size:13px;color:#333}
+#sheet .cond h4{margin:0 0 6px;font-size:13px}
+#sheet .cond p{margin:3px 0}
+#sheet .firma{margin-top:60px;display:flex;justify-content:flex-end}
+#sheet .firma div{border-top:1px solid #111;padding-top:6px;width:220px;text-align:center;font-size:13px;color:#555}
+@media print{@page{size:A4;margin:12mm}body>*:not(#doc){display:none!important}body{background:#fff}#doc{position:static;padding:0;background:#fff;overflow:visible}#doc .tb{display:none}#sheet{box-shadow:none;width:auto;min-height:0;padding:0}}
+@media(max-width:600px){#sheet .stackt thead{display:none}#sheet .stackt tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid #ddd}#sheet .stackt td{border:0;padding:6px 4px}#sheet .stackt td:first-child{grid-column:1/-1}}
+</style>
+<div id="doc" hidden>
+  <div class="tb"><button class="hot" id="d-pdf">Descargar PDF</button><button id="d-print">Imprimir</button><button id="d-close">Cerrar</button><p id="d-msg">Descargá el PDF y mandalo por WhatsApp, o imprimilo.</p></div>
+  <article id="sheet"></article>
+</div>
+
+<dialog id="d-lic"><form id="fl" method="dialog">
+  <h3 id="fl-t">Nueva licitación</h3>
+  <label>Objeto<input id="l-objeto" required placeholder="Mantenimiento preventivo y correctivo de grupos electrógenos"></label>
+  <div class="g2">
+    <label>Hospital<input id="l-hospital" list="dl-hosp" required></label>
+    <label>Número / expediente<input id="l-numero" placeholder="Ej: LP 9/27"></label>
+    <label>Jurisdicción<select id="l-dep"></select></label>
+    <label>Etapa<select id="l-etapa"></select></label>
+    <label>Visita técnica<input id="l-visita" type="date"></label>
+    <label>Apertura de sobres<input id="l-apertura" type="date"></label>
+    <label>Monto cotizado ($/mes)<input id="l-monto" type="number" min="0"></label>
+    <label>Link al pliego<input id="l-link" type="url" placeholder="https://…"></label>
+  </div>
+  <label>Notas<textarea id="l-notas" rows="3"></textarea></label>
+  <div class="acts"><button type="button" class="del" id="l-del">Borrar</button><div><button type="button" class="alt" data-close>Cancelar</button><button class="hot" id="l-save">Guardar</button></div></div>
+</form></dialog>
+<datalist id="dl-hosp"></datalist>
+
+<dialog id="d-hosp"><form id="fh" method="dialog">
+  <h3 id="fh-t">Hospital</h3>
+  <label>Nombre<input id="h-nombre" required></label>
+  <div class="g2">
+    <label>Zona / ciudad<input id="h-zona"></label>
+    <label>Depende de<select id="h-dep"></select></label>
+    <label>Vence el contrato actual<input id="h-vence" type="date"></label>
+    <label>Contacto de compras<input id="h-contacto" placeholder="Nombre, mail o teléfono"></label>
+  </div>
+  <label>Notas<textarea id="h-notas" rows="3" placeholder="Qué grupos tiene, quién los mantiene hoy, etc."></textarea></label>
+  <div class="acts"><button type="button" class="del" id="h-del">Borrar</button><div><button type="button" class="alt" data-close>Cancelar</button><button class="hot">Guardar</button></div></div>
+</form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$ '+Math.round(n).toLocaleString('es-AR');
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const parse=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const days=s=>{const d=parse(s);return d?Math.round((d-today())/864e5):null};
+const fmtD=s=>{const d=parse(s);return d?d.toLocaleDateString('es-AR',{day:'numeric',month:'short'}):''};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+
+const DEPS=['Provincia (PBA)','CABA','Nación','SAMIC','Municipal','Privado'];
+const PORTAL={'Provincia (PBA)':'PBAC + listado Min. Salud PBA','CABA':'BAC (Buenos Aires Compras)','Nación':'COMPR.AR + Boletín Oficial','SAMIC':'Boletín Oficial + web propia','Municipal':'Web del municipio','Privado':'Contacto directo'};
+const ETAPAS=['Detectada','Pliego y visita','Presupuesto','Presentada','Ganada','Perdida'];
+const CERRADAS=['Ganada','Perdida'];
+const SOURCES=[
+ {t:'PBAC',d:'Compras electrónicas de la Provincia. Hospitales provinciales de La Plata, Quilmes, Berazategui, Varela, Lanús, etc.',u:'https://pbac.cgp.gba.gov.ar'},
+ {t:'Listado Ministerio de Salud PBA',d:'Licitaciones de cada hospital provincial y compras centralizadas del Ministerio. Elegí al menos un filtro para ver resultados.',u:'https://sistemas.ms.gba.gov.ar/LicitacionesyContrataciones/listadoPublicacion.php'},
+ {t:'Boletín Oficial PBA',d:'Resoluciones que autorizan llamados y adjudicaciones; sirve para saber quién ganó y cuándo vence.',u:'https://www.boletinoficial.gba.gob.ar'},
+ {t:'BAC · Buenos Aires Compras',d:'Hospitales de la Ciudad: Argerich, Penna, Fernández, Gutiérrez y demás.',u:'https://www.buenosairescompras.gob.ar'},
+ {t:'COMPR.AR',d:'Hospitales nacionales: Posadas, Naval, Militar y otros organismos.',u:'https://comprar.gob.ar'},
+ {t:'Boletín Oficial nacional · 3ª sección',d:'Llamados de hospitales SAMIC (El Cruce, Cuenca Alta), Clínicas UBA y organismos nacionales.',u:'https://www.boletinoficial.gob.ar/seccion/tercera'}
+];
+const KW=['grupo electrógeno','grupos electrógenos','mantenimiento preventivo','tablero de transferencia','energía de emergencia'];
+
+/* ---------- datos: db compartida, o este navegador si no hay ---------- */
+const S={hospitales:[],licitaciones:[],checklist:[],presupuestos:[]};
+let db=null,shared=false;
+const LS='radar-v1-';
+const local={
+  load(c){try{return JSON.parse(localStorage.getItem(LS+c)||'[]')}catch(e){return []}},
+  write(c,a){try{localStorage.setItem(LS+c,JSON.stringify(a))}catch(e){}}
+};
+async function save(c,obj){
+  const {id,...rest}=obj;
+  if(db){await db.doc(c+'/'+id).set(rest)}
+  else{const a=local.load(c).filter(x=>x.id!==id);a.push(obj);local.write(c,a);S[c]=a;render()}
+}
+async function del(c,id){
+  if(db){await db.doc(c+'/'+id).delete()}
+  else{const a=local.load(c).filter(x=>x.id!==id);local.write(c,a);S[c]=a;render()}
+}
+function useLocal(){
+  for(const c in S)S[c]=local.load(c);
+  if(!S.checklist.length){S.checklist=DEFAULT_CHECKS.map((x,i)=>({id:'c'+i,...x,orden:i,hecho:false}));local.write('checklist',S.checklist)}
+  if(!S.hospitales.length&&!localStorage.getItem(LS+'hosp-seeded')){S.hospitales=DEFAULT_HOSP.map((x,i)=>({id:'h'+i,...x}));local.write('hospitales',S.hospitales);try{localStorage.setItem(LS+'hosp-seeded','1')}catch(e){}}
+  $('estado').textContent='Se guarda en este dispositivo';render();
+}
+const DEFAULT_CHECKS=[
+ {grupo:'Inscripciones',texto:'Registro de Proveedores y Licitadores de la Provincia de Buenos Aires',nota:'Gratuito. Inscribirse en el rubro de mantenimiento de grupos electrógenos.'},
+ {grupo:'Inscripciones',texto:'RIUPP de la Ciudad (pre-inscripción en BAC)',nota:'Para hospitales porteños.'},
+ {grupo:'Inscripciones',texto:'Pre-inscripción en COMPR.AR (Nación)',nota:'Para hospitales nacionales. La documentación se sube por TAD con clave fiscal.'},
+ {grupo:'Papeles para tener siempre a mano',texto:'Constancia de inscripción en ARCA actualizada',nota:''},
+ {grupo:'Papeles para tener siempre a mano',texto:'Constancia de Ingresos Brutos (ARBA)',nota:''},
+ {grupo:'Papeles para tener siempre a mano',texto:'Estatuto o contrato social y poder del firmante',nota:'Si es persona jurídica.'},
+ {grupo:'Papeles para tener siempre a mano',texto:'ART del personal y seguro de responsabilidad civil',nota:'Los pliegos de servicios los piden para entrar al hospital.'},
+ {grupo:'Papeles para tener siempre a mano',texto:'Contacto con una aseguradora para pólizas de caución',nota:'Para las garantías de oferta y de cumplimiento que piden las licitaciones.'},
+ {grupo:'Papeles para tener siempre a mano',texto:'Carpeta de antecedentes: certificados de servicios prestados',nota:'Al evaluar ofertas miran cuántos mantenimientos de grupos electrógenos hizo la empresa.'},
+ {grupo:'Papeles para tener siempre a mano',texto:'Planilla modelo de mantenimiento (tareas mensuales, semestrales y anuales)',nota:'Se adjunta a la oferta como plan de trabajo.'}
+];
+const H=(nombre,zona,dep,notas='')=>({nombre,zona,dep,vence:'',contacto:'',notas});
+const DEFAULT_HOSP=[
+ H('HIGA Gral. San Martín','La Plata','Provincia (PBA)'),H('HIGA Prof. Dr. Rodolfo Rossi','La Plata','Provincia (PBA)'),H('HIGA San Juan de Dios','La Plata','Provincia (PBA)'),
+ H('Hospital de Niños Sor María Ludovica','La Plata','Provincia (PBA)'),H('HZGA Dr. Ricardo Gutiérrez','La Plata','Provincia (PBA)'),H('HZGA San Roque','Gonnet','Provincia (PBA)'),
+ H('HIGA Dr. Alejandro Korn','Melchor Romero','Provincia (PBA)'),H('HZGA Horacio Cestino','Ensenada','Provincia (PBA)'),H('HZGA Evita Pueblo','Berazategui','Provincia (PBA)'),
+ H('HZGA Mi Pueblo','Florencio Varela','Provincia (PBA)'),H('Hospital Isidoro Iriarte','Quilmes','Provincia (PBA)','Ya licitó la compra de un grupo electrógeno: preguntar quién lo mantiene.'),
+ H('HZGA Dr. Lucio Meléndez','Adrogué','Provincia (PBA)'),H('HIGA Presidente Perón','Avellaneda','Provincia (PBA)'),H('HIGA Evita','Lanús','Provincia (PBA)'),
+ H('HIGA Luisa C. de Gandulfo','Lomas de Zamora','Provincia (PBA)'),H('Hospital El Cruce','Florencio Varela','SAMIC'),
+ H('Hospital Cuenca Alta Dr. Néstor Kirchner','Cañuelas','SAMIC','Publica licitaciones seguido en el Boletín Oficial nacional.'),
+ H('Hospital Argerich','La Boca, CABA','CABA'),H('Hospital Penna','Parque Patricios, CABA','CABA'),H('Hospital Fernández','Palermo, CABA','CABA'),
+ H('Hospital de Niños Ricardo Gutiérrez','Recoleta, CABA','CABA'),H('Hospital de Niños Pedro de Elizalde','Barracas, CABA','CABA'),
+ H('Hospital Nacional Prof. Alejandro Posadas','El Palomar','Nación','Ofertas solo por COMPR.AR.'),
+ H('Hospital de Clínicas José de San Martín (UBA)','Recoleta, CABA','Nación','Publica en el Boletín Oficial nacional.'),
+ H('Hospital Italiano de La Plata','La Plata','Privado','Contactar al jefe de mantenimiento.'),H('Hospital Español de La Plata','La Plata','Privado','Contactar al jefe de mantenimiento.'),
+ H('Instituto Médico Platense','La Plata','Privado','Contactar al jefe de mantenimiento.')
+];
+async function connect(){
+  if(!window.claude?.use){useLocal();return}
+  const timer=setTimeout(()=>{if(!db)useLocal()},10000);
+  try{db=await window.claude.use('db')}catch(e){db=null}
+  clearTimeout(timer);
+  if(!db){useLocal();return}
+  shared=true;
+  let first=0;
+  for(const c in S){
+    db.collection(c).onSnapshot(s=>{
+      S[c]=s.docs.map(d=>({id:d.id,...d.data()}));
+      if(++first>=3)$('estado').textContent='Compartido · se guarda solo';
+      render();
+    },()=>{$('estado').textContent='No se pudo leer: revisá la conexión'});
+  }
+}
+
+/* ---------- vistas ---------- */
+function route(){
+  const v=(location.hash||'#panel').slice(1);
+  const ok=['panel','licitaciones','hospitales','presupuesto','buscar','inscripciones'].includes(v)?v:'panel';
+  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));
+}
+function render(){renderPanel();renderTablero();renderHosp();renderChecks();if(typeof renderPres==='function')renderPres()}
+
+function renderPanel(){
+  $('hoy').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+  const act=S.licitaciones.filter(l=>!CERRADAS.includes(l.etapa));
+  $('k-act').textContent=act.length;
+  const ev=[];
+  act.forEach(l=>{
+    if(l.visita&&days(l.visita)>=0)ev.push({f:l.visita,t:'Visita técnica',l});
+    if(l.apertura&&days(l.apertura)>=0)ev.push({f:l.apertura,t:'Apertura',l});
+  });
+  ev.sort((a,b)=>parse(a.f)-parse(b.f));
+  $('k-ap').textContent=act.filter(l=>{const d=days(l.apertura);return d!==null&&d>=0&&d<=15}).length;
+  $('p-fechas').innerHTML=ev.length?ev.slice(0,8).map(e=>{const d=days(e.f);return `<div class="row ${d<=7?'urg':''}"><div class="d">${esc(fmtD(e.f))}<small>${d===0?'hoy':d===1?'mañana':'en '+d+' días'}</small></div><div><b>${esc(e.t)} · ${esc(e.l.hospital)}</b><em>${esc(e.l.numero||e.l.objeto)}</em></div></div>`}).join(''):'<p class="empty">Sin fechas cargadas. Cuando agregues una licitación con visita o apertura, aparece acá.</p>';
+  const ven=S.hospitales.filter(h=>{const d=days(h.vence);return d!==null&&d<=120}).sort((a,b)=>parse(a.vence)-parse(b.vence));
+  $('k-ven').textContent=ven.length;
+  $('p-venc').innerHTML=ven.length?ven.map(h=>{const d=days(h.vence);return `<div class="row ${d<=45?'urg':''}"><div class="d">${esc(fmtD(h.vence))}<small>${d<0?'vencido':'en '+d+' días'}</small></div><div><b>${esc(h.nombre)}</b><em>${esc(h.zona||'')} · ${esc(PORTAL[h.dep]||'')}</em></div></div>`}).join(''):'<p class="empty">Todavía no cargaste vencimientos. Averigualos en el Boletín Oficial (adjudicaciones) o preguntando en compras del hospital.</p>';
+  const n=S.checklist.length,h=S.checklist.filter(c=>c.hecho).length;
+  $('k-ins').textContent=n?Math.round(h/n*100)+'%':'–';
+}
+
+function renderTablero(){
+  const q=$('f-lic').value.toLowerCase(),dep=$('f-dep').value;
+  const L=S.licitaciones.filter(l=>(!dep||l.dep===dep)&&(!q||[l.hospital,l.numero,l.objeto].join(' ').toLowerCase().includes(q)));
+  $('tablero').innerHTML=ETAPAS.map(e=>{
+    const it=L.filter(l=>(l.etapa||'Detectada')===e).sort((a,b)=>(parse(a.apertura)||9e15)-(parse(b.apertura)||9e15));
+    return `<div class="stage"><h4>${esc(e)} <span>${it.length}</span></h4>${it.map(l=>{const d=days(l.apertura);const r=d!==null&&d>=0&&d<=7&&!CERRADAS.includes(e);return `<button class="lic" data-lic="${esc(l.id)}"><b>${esc(l.hospital)}</b><small>${esc(l.numero?l.numero+' · ':'')}${esc(l.objeto)}</small>${l.apertura?`<span class="tag ${r?'r':''}">Apertura ${esc(fmtD(l.apertura))}</span>`:''}${l.monto?` <span class="tag">${esc(money(l.monto))}/mes</span>`:''}</button>`}).join('')||'<p class="empty" style="font-size:14px">Vacío</p>'}</div>`;
+  }).join('');
+  $('dl-hosp').innerHTML=S.hospitales.map(h=>`<option value="${esc(h.nombre)}">`).join('');
+}
+
+function renderHosp(){
+  const q=$('f-hosp').value.toLowerCase(),dep=$('f-hdep').value;
+  const H=S.hospitales.filter(h=>(!dep||h.dep===dep)&&(!q||[h.nombre,h.zona].join(' ').toLowerCase().includes(q))).sort((a,b)=>DEPS.indexOf(a.dep)-DEPS.indexOf(b.dep)||String(a.nombre).localeCompare(b.nombre));
+  $('t-hosp').innerHTML=H.length?H.map(h=>{const d=days(h.vence);return `<tr class="click" data-hosp="${esc(h.id)}" tabindex="0"><td><b>${esc(h.nombre)}</b>${h.contacto?`<br><small style="color:var(--mute)">${esc(h.contacto)}</small>`:''}</td><td>${esc(h.zona)}</td><td><span class="pill">${esc(h.dep)}</span></td><td>${esc(PORTAL[h.dep]||'')}</td><td>${h.vence?`<span class="pill ${d!==null&&d<=120?'r':''}">${esc(fmtD(h.vence))}</span>`:'<span style="color:var(--mute)">sin dato</span>'}</td></tr>`}).join(''):`<tr><td colspan="5" class="empty">${S.hospitales.length?'Nada coincide con la búsqueda.':'Todavía no hay hospitales. Tocá “Agregar hospital”.'}</td></tr>`;
+}
+
+function renderChecks(){
+  const C=[...S.checklist].sort((a,b)=>(a.orden??0)-(b.orden??0));
+  const groups=[...new Set(C.map(c=>c.grupo))];
+  $('checks').innerHTML=groups.map(g=>`<div class="grp"><h3>${esc(g)}</h3>${C.filter(c=>c.grupo===g).map(c=>`<label class="chk ${c.hecho?'done':''}"><input type="checkbox" data-chk="${esc(c.id)}" ${c.hecho?'checked':''}><span>${esc(c.texto)}${c.nota?`<small>${esc(c.nota)}</small>`:''}</span></label>`).join('')}</div>`).join('')||'<p class="empty">Cargando lista…</p>';
+  const n=C.length,h=C.filter(c=>c.hecho).length;
+  $('prog').style.width=(n?h/n*100:0)+'%';
+}
+
+/* ---------- formularios ---------- */
+const fill=(sel,arr)=>sel.innerHTML+=arr.map(x=>`<option>${esc(x)}</option>`).join('');
+fill($('f-dep'),DEPS);fill($('f-hdep'),DEPS);fill($('l-dep'),DEPS);fill($('h-dep'),DEPS);fill($('l-etapa'),ETAPAS);
+let editL=null,editH=null;
+function openLic(id){
+  const l=S.licitaciones.find(x=>x.id===id)||{};editL=l.id||null;
+  $('fl-t').textContent=editL?'Editar licitación':'Nueva licitación';
+  for(const k of ['objeto','hospital','numero','visita','apertura','monto','link','notas'])$('l-'+k).value=l[k]??'';
+  if(!editL)$('l-objeto').value='Mantenimiento preventivo y correctivo de grupos electrógenos';
+  $('l-dep').value=l.dep||DEPS[0];$('l-etapa').value=l.etapa||'Detectada';
+  $('l-del').style.visibility=editL?'visible':'hidden';
+  $('d-lic').showModal();
+}
+function openHosp(id){
+  const h=S.hospitales.find(x=>x.id===id)||{};editH=h.id||null;
+  $('fh-t').textContent=editH?'Editar hospital':'Agregar hospital';
+  for(const k of ['nombre','zona','vence','contacto','notas'])$('h-'+k).value=h[k]??'';
+  $('h-dep').value=h.dep||DEPS[0];
+  $('h-del').style.visibility=editH?'visible':'hidden';
+  $('d-hosp').showModal();
+}
+$('l-hospital').addEventListener('change',()=>{const h=S.hospitales.find(x=>x.nombre===$('l-hospital').value);if(h)$('l-dep').value=h.dep});
+$('fl').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const o={id:editL||uid()};
+  for(const k of ['objeto','hospital','numero','visita','apertura','link','notas','dep','etapa'])o[k]=$('l-'+k).value.trim();
+  o.monto=Number($('l-monto').value)||0;
+  if(o.link&&!/^https:\/\//.test(o.link))o.link='';
+  $('d-lic').close();try{await save('licitaciones',o)}catch(err){$('estado').textContent='No se pudo guardar'}
+});
+$('fh').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const o={id:editH||uid()};
+  for(const k of ['nombre','zona','vence','contacto','notas','dep'])o[k]=$('h-'+k).value.trim();
+  $('d-hosp').close();try{await save('hospitales',o)}catch(err){$('estado').textContent='No se pudo guardar'}
+});
+$('l-del').addEventListener('click',async()=>{if(editL&&$('l-del').dataset.sure){$('d-lic').close();await del('licitaciones',editL)}else{$('l-del').dataset.sure=1;$('l-del').textContent='¿Seguro? Tocá de nuevo'}});
+$('h-del').addEventListener('click',async()=>{if(editH&&$('h-del').dataset.sure){$('d-hosp').close();await del('hospitales',editH)}else{$('h-del').dataset.sure=1;$('h-del').textContent='¿Seguro? Tocá de nuevo'}});
+for(const d of ['d-lic','d-hosp'])$(d).addEventListener('close',()=>{for(const b of ['l-del','h-del']){delete $(b).dataset.sure;$(b).textContent='Borrar'}});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+$('nueva-lic').addEventListener('click',()=>openLic());
+$('nuevo-hosp').addEventListener('click',()=>openHosp());
+document.querySelector('[data-nueva]').addEventListener('click',()=>{location.hash='licitaciones';openLic()});
+$('tablero').addEventListener('click',e=>{const b=e.target.closest('[data-lic]');if(b)openLic(b.dataset.lic)});
+$('t-hosp').addEventListener('click',e=>{const r=e.target.closest('[data-hosp]');if(r)openHosp(r.dataset.hosp)});
+$('t-hosp').addEventListener('keydown',e=>{const r=e.target.closest('[data-hosp]');if(r&&e.key==='Enter')openHosp(r.dataset.hosp)});
+$('checks').addEventListener('change',async e=>{const id=e.target.dataset.chk;const c=S.checklist.find(x=>x.id===id);if(c){try{await save('checklist',{...c,hecho:e.target.checked})}catch(err){$('estado').textContent='No se pudo guardar'}}});
+for(const f of ['f-lic','f-dep'])$(f).addEventListener('input',renderTablero);
+for(const f of ['f-hosp','f-hdep'])$(f).addEventListener('input',renderHosp);
+
+/* ---------- dónde buscar ---------- */
+$('src').innerHTML=SOURCES.map(s=>`<article><h4>${esc(s.t)}</h4><p>${esc(s.d)}</p><a class="go" href="${esc(s.u)}" target="_blank" rel="noopener">Abrir portal →</a></article>`).join('');
+$('kw').innerHTML=KW.map(k=>`<button type="button" data-kw="${esc(k)}">${esc(k)}</button>`).join('');
+$('kw').addEventListener('click',async e=>{const b=e.target.closest('[data-kw]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.kw);const t=b.textContent;b.textContent='Copiado ✓';setTimeout(()=>b.textContent=t,1200)}catch(err){}});
+
+/* ---------- calculadora ---------- */
+const DEF={};document.querySelectorAll('#calc input').forEach(i=>DEF[i.id]=i.value);
+const num=id=>Math.max(0,Number($(id).value)||0);
+let resumen='',last={};
+function calc(){
+  const g=num('c-grupos'),m=num('c-meses')||1,vis=num('c-visitas');
+  const mano=g*vis*num('c-horas')*num('c-hora');
+  const viaje=vis*num('c-km')*num('c-pkm');
+  const insumos=g*num('c-serv')*num('c-kit')/12;
+  const guardia=num('c-guardia'),comb=num('c-comb'),otros=num('c-otros');
+  const base=mano+viaje+insumos+guardia+comb+otros;
+  const imp=base*num('c-imp')/100;
+  const costo=base+imp;
+  const mg=Math.min(num('c-margen'),90)/100;
+  const precio=mg<1?costo/(1-mg):costo;
+  const gan=precio-costo,total=precio*m,iva=total*0.21;
+  last={g,m,vis,precio,total,iva,costo,gan,guardia,serv:num('c-serv'),kva:$('c-kva').value.trim()};
+  $('r-mes').textContent=money(precio);
+  const parts=[['Mano de obra',mano,'#f57c00'],['Traslados',viaje,'#ffb400'],['Insumos',insumos,'#9aa0a6'],['Guardia',guardia,'#00a05a'],['Combustible',comb,'#9b59b6'],['Fijos e imprevistos',otros+imp,'#888'],['Ganancia',gan,'#fff']].filter(p=>p[1]>0);
+  $('r-bar').innerHTML=parts.map(p=>`<div style="width:${p[1]/precio*100}%;background:${p[2]}"></div>`).join('');
+  $('r-leg').innerHTML=parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]} ${Math.round(p[1]/precio*100)}%</span>`).join('');
+  const rows=[['Mano de obra',mano],['Traslados',viaje],['Insumos (prorrateado)',insumos],['Guardia 24 h',guardia],['Combustible',comb],['Otros fijos',otros],['Imprevistos',imp],['Costo mensual',costo,1],['Ganancia mensual',gan],['Total contrato ('+m+' meses, sin IVA)',total,1],['IVA 21%',iva],['Total con IVA',total+iva,1]];
+  $('r-dl').innerHTML=rows.map(r=>`<dt class="${r[2]?'t':''}">${esc(r[0])}</dt><dd class="${r[2]?'t':''}">${money(r[1])}</dd>`).join('');
+  const nombre=$('c-nombre').value.trim()||'Licitación';
+  resumen=`Presupuesto · ${nombre}\n${g} grupo(s) (${$('c-kva').value}) · ${m} meses · ${vis} visita(s)/mes\n\nPrecio mensual sin IVA: ${money(precio)}\nTotal contrato sin IVA: ${money(total)}\nIVA 21%: ${money(iva)}\nTotal con IVA: ${money(total+iva)}\n\nCosto mensual: ${money(costo)} · Ganancia mensual: ${money(gan)} (${Math.round(mg*100)}% del precio)`;
+}
+$('calc').addEventListener('input',calc);
+
+/* ---------- presupuestos imprimibles ---------- */
+const EK=LS+'empresa';
+const getEmp=()=>{let e={};try{e=JSON.parse(localStorage.getItem(EK)||'{}')}catch(x){}if(!e.nombre)e.nombre='LEGACIG SRL';return e};
+const setEmp=o=>{try{localStorage.setItem(EK,JSON.stringify(o))}catch(e){$('copiado').textContent='No se pudo guardar el logo: probá con una imagen más chica.'}};
+function showEmp(){const e=getEmp();for(const k of ['nombre','cuit','dir','tel','mail'])$('e-'+k).value=e[k]||'';$('e-logo-box').style.display=e.logo?'flex':'none';if(e.logo)$('e-logo-img').src=e.logo}
+$('empresa').addEventListener('input',ev=>{if(ev.target.type==='file')return;const e=getEmp();for(const k of ['nombre','cuit','dir','tel','mail'])e[k]=$('e-'+k).value.trim();setEmp(e)});
+$('e-logo').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;const img=new Image();const u=URL.createObjectURL(f);
+  img.onload=()=>{const s=Math.min(1,400/img.width,160/img.height);const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const e=getEmp();e.logo=c.toDataURL('image/png');setEmp(e);URL.revokeObjectURL(u);showEmp()};
+  img.src=u;ev.target.value='';
+});
+$('e-logo-del').addEventListener('click',()=>{const e=getEmp();delete e.logo;setEmp(e);showEmp()});
+const FIELDS=['c-nombre','c-grupos','c-kva','c-meses','c-visitas','c-serv','c-validez','c-pago','c-obs','c-horas','c-hora','c-km','c-pkm','c-kit','c-guardia','c-comb','c-otros','c-imp','c-margen'];
+function nextNro(){let n=0;try{n=Number(localStorage.getItem(LS+'nro'))||0}catch(e){}n=Math.max(n,...S.presupuestos.map(p=>p.nro||0))+1;try{localStorage.setItem(LS+'nro',String(n))}catch(e){}return n}
+const pad=n=>String(n).padStart(4,'0');
+const isoHoy=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fmtLargo=s=>{const d=parse(s);return d?d.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}):''};
+$('armar').addEventListener('click',async()=>{
+  if(!$('c-nombre').value.trim()){$('c-nombre').focus();$('copiado').textContent='Poné a qué hospital va el presupuesto.';return}
+  const inputs={};FIELDS.forEach(f=>inputs[f]=$(f).value);
+  const p={id:uid(),nro:nextNro(),fecha:isoHoy(),cliente:$('c-nombre').value.trim(),inputs,calc:{...last}};
+  await save('presupuestos',p);renderPres();openDoc(p.id);
+});
+function renderPres(){
+  const P=[...S.presupuestos].sort((a,b)=>b.nro-a.nro);
+  $('p-list').innerHTML=P.length?P.map(p=>`<div class="row"><div class="d">${pad(p.nro)}<small>${esc(fmtD(p.fecha))}</small></div><div style="flex:1"><b>${esc(p.cliente)}</b><em>${esc(money(p.calc.precio))}/mes · total ${esc(money(p.calc.total+p.calc.iva))} con IVA</em><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="hot" data-ver="${esc(p.id)}">Ver e imprimir</button><button class="alt" data-cargar="${esc(p.id)}">Cargar en la calculadora</button><button class="alt" data-borrar="${esc(p.id)}">Borrar</button></div></div></div>`).join(''):'<p class="empty">Todavía no guardaste ninguno. Completá la calculadora y tocá “Guardar y armar presupuesto”.</p>';
+}
+$('p-list').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ver)openDoc(b.dataset.ver);
+  if(b.dataset.cargar){const p=S.presupuestos.find(x=>x.id===b.dataset.cargar);if(p){for(const f in p.inputs)if($(f))$(f).value=p.inputs[f];calc();scrollTo({top:0,behavior:'smooth'})}}
+  if(b.dataset.borrar){if(b.dataset.sure){await del('presupuestos',b.dataset.borrar);renderPres()}else{b.dataset.sure=1;b.textContent='¿Seguro? Tocá de nuevo'}}
+});
+let docP=null;
+function openDoc(id){
+  const p=S.presupuestos.find(x=>x.id===id);if(!p)return;docP=p;
+  const e=getEmp(),c=p.calc,i=p.inputs;
+  const vence=parse(p.fecha);vence.setDate(vence.getDate()+(Number(i['c-validez'])||15));
+  const venceS=vence.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+  const desc=`Servicio de mantenimiento preventivo y correctivo de ${c.g} grupo${c.g==1?'':'s'} electrógeno${c.g==1?'':'s'}${c.kva?` (${c.kva} kVA)`:''}. Incluye ${c.vis} visita${c.vis==1?'':'s'} técnica${c.vis==1?'':'s'} por mes, ${c.serv} service${c.serv==1?'':'s'} completo${c.serv==1?'':'s'} por año por grupo (cambio de filtros y aceite), control de tablero de transferencia y pruebas de arranque${c.guardia>0?', y guardia de emergencia 24 h':''}.`;
+  $('sheet').innerHTML=`
+  <div class="top"><div class="emp">${e.logo?`<img src="${esc(e.logo)}" alt="">`:''}<b>${esc(e.nombre||'LEGACIG SRL')}</b>${e.cuit?`<span>CUIT ${esc(e.cuit)}</span>`:''}${e.dir?`<span>${esc(e.dir)}</span>`:''}${e.tel?`<span>Tel. ${esc(e.tel)}</span>`:''}${e.mail?`<span>${esc(e.mail)}</span>`:''}</div>
+  <div class="nro"><b>PRESUPUESTO</b><span>N° ${pad(p.nro)}</span><span>Fecha: ${esc(fmtLargo(p.fecha))}</span><span>Válido hasta: ${esc(venceS)}</span></div></div>
+  <div class="cli"><small>Cliente</small><b>${esc(p.cliente)}</b></div>
+  <table class="stackt"><thead><tr><th>Descripción</th><th class="n">Cant.</th><th class="n">Precio unit.</th><th class="n">Importe</th></tr></thead>
+  <tbody><tr><td>${esc(desc)}</td><td class="n">${c.m} ${c.m==1?'mes':'meses'}</td><td class="n">${money(c.precio)}</td><td class="n">${money(c.total)}</td></tr></tbody></table>
+  <div class="tot"><div><span>Subtotal</span><span>${money(c.total)}</span></div><div><span>IVA 21%</span><span>${money(c.iva)}</span></div><div class="g"><span>Total</span><span>${money(c.total+c.iva)}</span></div></div>
+  <div class="cond"><h4>Condiciones</h4><p>Abono mensual: ${money(c.precio)} + IVA.</p><p>Forma de pago: ${esc(i['c-pago']||'A convenir')}.</p><p>Validez de la oferta: ${esc(i['c-validez']||15)} días.</p><p>Precios en pesos argentinos.</p>${i['c-obs']?`<p>${esc(i['c-obs'])}</p>`:''}</div>
+  <div class="firma"><div>Firma y aclaración</div></div>`;
+  $('d-msg').textContent=e.cuit?'Descargá el PDF y mandalo por WhatsApp, o imprimilo.':'Falta cargar el CUIT y los datos de contacto (abajo, en Presupuesto). Igual podés descargarlo.';
+  $('doc').hidden=false;document.body.style.overflow='hidden';
+}
+$('d-close').addEventListener('click',()=>{$('doc').hidden=true;document.body.style.overflow=''});
+$('d-print').addEventListener('click',()=>{try{window.print()}catch(e){}});
+let h2p=null;
+const loadH2P=()=>h2p||(h2p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=()=>ok(window.html2pdf);s.onerror=()=>{h2p=null;ko()};document.head.appendChild(s)}));
+$('d-pdf').addEventListener('click',async()=>{
+  if(!docP)return;const b=$('d-pdf');b.disabled=true;b.textContent='Armando PDF…';
+  try{const H=await loadH2P();const el=$('sheet');const w=el.style.width;el.style.width='210mm';
+    await H().set({margin:0,filename:`Presupuesto-${pad(docP.nro)}-${docP.cliente.replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'-')}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save();
+    el.style.width=w;$('d-msg').textContent='PDF descargado. Buscalo en Descargas y mandalo por WhatsApp.';
+  }catch(e){$('d-msg').textContent='No se pudo armar el PDF. Usá “Imprimir” y elegí “Guardar como PDF”.'}
+  b.disabled=false;b.textContent='Descargar PDF';
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('doc').hidden)$('d-close').click()});
+showEmp();
+$('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resumen);$('copiado').textContent='Resumen copiado. Pegalo en WhatsApp o en el mail.'}catch(e){$('copiado').textContent='No se pudo copiar desde acá.'}});
+$('reset').addEventListener('click',()=>{for(const k in DEF)$(k).value=DEF[k];calc()});
+calc();
+
+$('exp').addEventListener('click',()=>{
+  const data={app:'radar-licitaciones',fecha:new Date().toISOString(),hospitales:S.hospitales,licitaciones:S.licitaciones,checklist:S.checklist,presupuestos:S.presupuestos,empresa:getEmp()};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  const d=new Date();a.download=`radar-respaldo-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  document.body.appendChild(a);a.click();a.remove();$('resp-msg').textContent='Respaldo descargado. Mandalo al otro dispositivo.';
+});
+$('imp').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='radar-licitaciones')throw 0;
+    for(const c of ['hospitales','licitaciones','checklist','presupuestos'])if(Array.isArray(d[c])){S[c]=d[c].map(x=>({...x,id:String(x.id||uid())}));local.write(c,S[c])}
+    if(d.empresa&&typeof d.empresa==='object'){const e={};for(const k of ['nombre','cuit','dir','tel','mail'])e[k]=String(d.empresa[k]||'');if(typeof d.empresa.logo==='string'&&d.empresa.logo.startsWith('data:image/'))e.logo=d.empresa.logo;setEmp(e);showEmp()}
+    try{localStorage.setItem(LS+'hosp-seeded','1')}catch(e){}
+    render();$('resp-msg').textContent='Respaldo cargado.';
+  }catch(err){$('resp-msg').textContent='Ese archivo no es un respaldo de esta app.'}
+  e.target.value='';
+});
+addEventListener('hashchange',route);route();
+addEventListener('claude:export',e=>{e.detail.setRows('#t-hosp',S.hospitales.map(h=>({Hospital:h.nombre,Zona:h.zona,'Depende de':h.dep,'Vence contrato':h.vence,Contacto:h.contacto,Notas:h.notas})))});
+render();connect();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#calc input').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
